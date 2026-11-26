@@ -8,10 +8,11 @@ Read this file, DESIGN.md for UI tasks, relevant docs/architecture pages, the fe
 
 Specs live in the backend repository at ../Shipwise/docs/specs and decisions at ../Shipwise/docs/adr; the API contract will be ../Shipwise/contracts/openapi/shipwise.v1.json. The process (lanes, gates, who decides, changing a spec) is in ../Shipwise/docs/workflow.md. Every task comes from a spec's task table, which names its owner, repository, paths and verification commands; work only on paths your task owns. The one exception is the small change lane: a change that touches no API contract, permission rule or approved screen behavior, and stays inside one role's paths, needs no spec, only a focused test, a commit under the commit rule and a review.
 
-- Claude Code (planner, BA, solution architect, tech lead): writes specs, ADRs and task tables, and reviews every change before it is pushed. Does not write product code.
-- Codex (fullstack developer): the whole backend, plus this repository's data layer: src/lib/api/\*\*, src/features/\*/api, feature schemas and query/mutation hooks, and route registration in src/app/router.
-- Gemini (frontend developer and designer): presentation: src/features/\*/components and pages, src/components/\*\*, layouts. Proposes DESIGN.md and src/styles/globals.css token changes; a human approves them before they are committed.
-- Order within a feature: challenge brief and draft spec, then Gemini's design proposal for new pages and complex flows (docs/design/proposals, see its README), then the approved spec, then Codex's backend + contract + data-layer task, then Gemini's UI task built on the pushed hooks, each reviewed by Claude with the review-change skill before it is pushed. Never edit another role's paths; ask the planner to reassign instead.
+Two agents (ADR 0007 in ../Shipwise/docs/adr):
+
+- Claude Code (planner, BA, solution architect, decision support for the owner): writes specs, including the screens in their "UI and states" section, ADRs, task tables and decision requests, and does the conformance review of every change before it is pushed. Does not write product code.
+- Codex (fullstack developer): implements every task, in the backend and here: the data layer (src/lib/api/\*\*, src/features/\*/api, feature schemas and query/mutation hooks, route registration in src/app/router) and presentation (src/features/\*/components and pages, src/components/\*\*, layouts, end-to-end tests). Proposes DESIGN.md and src/styles/globals.css token changes as a decision request; a human approves them before they are committed.
+- Order within a feature: challenge brief and draft spec, then the approved spec, then Codex's backend + contract + data-layer task, then Codex's UI task built on the pushed hooks, each checked by Claude with the review-change skill before it is pushed. Work only on the paths your task owns; ask the planner to reassign instead.
 
 ## Commit rule
 
@@ -25,7 +26,7 @@ No pull requests or feature branches in this phase: commit directly to main. The
 
 ## Stop and ask
 
-Stop the affected task and write a decision request (context, options, recommendation, impact, safe default) instead of guessing when: a requirement is missing or contradicts another; the spec, the API contract and the design proposal disagree; a screen needs a field or endpoint the contract lacks; you find a cross-organization access or data-loss risk; the task needs paths it does not own; or the scope or dependencies grow beyond the spec. The safe default is not to implement the contested behavior. Never change approved screen behavior or work around a contract gap silently.
+Stop the affected task and write a decision request (context, options, recommendation, impact, safe default) instead of guessing when: a requirement is missing or contradicts another; the spec, the API contract and DESIGN.md disagree; a screen needs a field or endpoint the contract lacks; you find a cross-organization access or data-loss risk; the task needs paths it does not own; or the scope or dependencies grow beyond the spec. The safe default is not to implement the contested behavior. Never change approved screen behavior or work around a contract gap silently.
 
 ## Boundaries
 
@@ -49,7 +50,7 @@ Run npm run check (typecheck, ESLint, formatting, unit tests, design lint, build
 
 ## Skills
 
-Project skills are agent guidance, never runtime dependencies: impeccable (design critique and detector) and ui-ux-pro-max (UX, React, shadcn and Tailwind rule lookup). They live under .agents/skills, which Codex and Gemini load directly; Claude Code uses the entry points under .claude/skills. Shipwise DESIGN.md overrides their aesthetic suggestions. Hooks are approved by a human in each agent's own hook settings; never approve, add or change hooks yourself, and never overwrite global agent config. See docs/guides/ai-tooling.md.
+Project skills are agent guidance, never runtime dependencies: impeccable (design critique and detector) and ui-ux-pro-max (UX, React, shadcn and Tailwind rule lookup). They live under .agents/skills, which Codex loads directly; Claude Code uses the entry points under .claude/skills. Shipwise DESIGN.md overrides their aesthetic suggestions. Hooks are approved by a human in each agent's own hook settings; never approve, add or change hooks yourself, and never overwrite global agent config. See docs/guides/ai-tooling.md.
 
 ## Definition of done
 
