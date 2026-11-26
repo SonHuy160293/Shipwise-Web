@@ -6,11 +6,11 @@ requests use paths relative to the prefix, such as `/v1/auth/register`. Restart
 Vite after editing env files; production values are embedded at build time.
 
 In development, Vite forwards `/api` unchanged to the Gateway on
-`http://127.0.0.1:19090`; the Gateway forwards registration to the Identity API
+`http://127.0.0.1:19090`; the Gateway forwards account and auth requests to the Identity API
 on port 19091. Start both backend hosts using the backend README instructions.
 The browser calls its own Vite origin, so this route needs no browser CORS
 override. The dev proxy is not included in the production build; deployment
-must route `/api` to its Gateway or configure the public API URL.
+must expose the Gateway on the frontend origin for session cookies.
 
 ## Generate real contracts
 
@@ -75,18 +75,42 @@ clear the form's password, and call mutation `reset()` to release mutation
 variables (which otherwise include the password while observed). Inactive
 mutations are removed immediately; do not persist or log mutation state.
 
-`/register` is lazy-loaded outside `AppLayout`, with a minimal `PublicLayout`
-containing a skip link, wordmark and focusable main landmark. The page and public
-layout are task 2 stubs; task 3 owns their finished presentation. No form or
-business action is exposed by the stub.
+## Sessions (spec 0003 task 2)
 
-## Future security agreement
+The browser sends `credentials: 'same-origin'`. Identity owns both HttpOnly
+cookies, rotates the refresh cookie, and checks the origin on auth writes.
+The frontend never reads, stores or supplies a token. The backend authorizes
+every protected request.
 
-Registration uses the public Identity endpoint from the agreed contract, with no
-authorization header or session storage. Sign-in, session lifecycle and transport
-remain out of scope. No automatic credentials override is applied. Agree exact
-CORS origins, cookie credentials/SameSite/Secure/HttpOnly, CSRF defense for
-cookie-authenticated writes and safe token transport before adding sessions.
-Prefer server-managed secure sessions where appropriate; never put tokens in
-localStorage or browser environment variables. Route guards improve UX; the
-backend always authorizes every request.
+For protected endpoints use `protectedRequest(client, method, path, options)`
+from `@/features/auth`. Pass the active TanStack Query client and the query's
+abort signal. After a 401, requests from the same tab share one refresh and
+retry at most once. Aborting one caller suppresses its replay. A refresh 401,
+or a repeated 401, marks the session signed out. Other refresh failures mark
+the account check failed and let the user retry. Use plain `http` for public
+operations, including registration, sign-in, refresh and sign-out.
+
+The auth entry exports the following for the screens:
+
+- `useAccountQuery()` returns query data with a `status` of `signed-in`
+  (with `account`), `signed-out` or `check-failed`. The initial query has
+  no data while checking. Its `refetch()` repeats the check.
+- `signInSchema`, `SignInInput` and `signInFieldMessages` describe the two
+  fields. Email is trimmed without a format check. Password is sent verbatim.
+- `useSignInMutation(onSignedIn)` posts the validated fields and seeds the
+  account query with the validated response. In the success callback navigate
+  with replace to `signInDestination(searchParams.get('returnTo'))`.
+  `mapSignInError(error)` returns local copy and a typed `validation`,
+  `invalid-credentials`, `rate-limited` or `failure` result. Validation has
+  field errors and rate limiting has optional retry seconds. Clear the form
+  password on success or invalid credentials and reset the mutation when its
+  result has been consumed to release submitted variables.
+- `useSignOutMutation(onSignedOut)` takes no mutation input. After success
+  or failure it clears cached server data, publishes the signed-out state
+  and calls the callback. Navigate with replace to `/sign-in` there.
+
+`SessionRoute` checks the account before mounting either layout. It preserves
+pathname, search and hash in the workspace's sign-in redirect. Signed-in
+visitors to either public auth page go to `/organizations`. Task 3 replaces
+the default sign-in page stub and styles its named `SessionCheckState`
+component, which receives either `checking` or `check-failed` with `onRetry`.

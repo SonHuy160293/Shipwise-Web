@@ -41,11 +41,15 @@ async function responseError(response: Response) {
     retryAfterSeconds: Number.isSafeInteger(seconds) ? seconds : undefined,
   })
 }
-type Options = Omit<RequestInit, 'method' | 'body'> & { body?: unknown }
+export type RequestOptions = Omit<
+  RequestInit,
+  'method' | 'body' | 'credentials'
+> & { body?: unknown }
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export async function request<T = unknown>(
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  method: HttpMethod,
   path: string,
-  options: Options = {},
+  options: RequestOptions = {},
 ): Promise<T | undefined> {
   if (!path.startsWith('/') || path.startsWith('//') || path.includes('://'))
     throw new Error('API paths must be relative to the configured base URL.')
@@ -55,6 +59,7 @@ export async function request<T = unknown>(
   if (body !== undefined) headers.set('Content-Type', 'application/json')
   const response = await fetch(env.apiBaseUrl.replace(/\/$/, '') + path, {
     ...init,
+    credentials: 'same-origin',
     method,
     headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -71,15 +76,56 @@ export async function request<T = unknown>(
     throw new ApiError(response.status, 'Invalid JSON response.')
   }
 }
+
+function waitForRefresh(refresh: Promise<void>, signal?: AbortSignal | null) {
+  if (!signal) return refresh
+  signal.throwIfAborted()
+  return new Promise<void>((resolve, reject) => {
+    const abort = () => reject(signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
+    void refresh
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', abort))
+  })
+}
+
+// Requests sent with the same cookies share the refresh outcome, even when
+// their 401s arrive on opposite sides of the refresh response.
+export function createProtectedRequest(refresh: () => Promise<void>) {
+  type Round = { refresh?: Promise<void> }
+  let current: Round = {}
+  return async function protectedRequest<T = unknown>(
+    method: HttpMethod,
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<T | undefined> {
+    const round = current
+    try {
+      return await request<T>(method, path, options)
+    } catch (error) {
+      if (!(error instanceof ApiResponseError && error.status === 401))
+        throw error
+    }
+    options.signal?.throwIfAborted()
+    round.refresh ??= refresh().finally(() => {
+      current = {}
+    })
+    // Cancellation belongs to the caller. A different waiter may still need
+    // the refresh, which has its own session lifetime.
+    await waitForRefresh(round.refresh, options.signal)
+    options.signal?.throwIfAborted()
+    return request<T>(method, path, options)
+  }
+}
 export const http = {
-  get: <T = unknown>(path: string, options?: Options) =>
+  get: <T = unknown>(path: string, options?: RequestOptions) =>
     request<T>('GET', path, options),
-  post: <T = unknown>(path: string, options?: Options) =>
+  post: <T = unknown>(path: string, options?: RequestOptions) =>
     request<T>('POST', path, options),
-  put: <T = unknown>(path: string, options?: Options) =>
+  put: <T = unknown>(path: string, options?: RequestOptions) =>
     request<T>('PUT', path, options),
-  patch: <T = unknown>(path: string, options?: Options) =>
+  patch: <T = unknown>(path: string, options?: RequestOptions) =>
     request<T>('PATCH', path, options),
-  delete: <T = unknown>(path: string, options?: Options) =>
+  delete: <T = unknown>(path: string, options?: RequestOptions) =>
     request<T>('DELETE', path, options),
 }
