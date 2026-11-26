@@ -20,7 +20,7 @@ No pull requests or feature branches in this phase: commit directly to main. The
 
 - Run git status before editing. If the working tree has changes you did not make, stop and ask; never discard, reset, stash or overwrite them.
 - Commit only when npm run check passes (and npm run test:e2e for UI changes); main is never left red. One logical change per commit; stage explicit paths, never git add -A.
-- Message: `<type>(<scope>): <summary>` in at most 72 characters (types: feat, fix, refactor, perf, test, docs, build, ci, chore), a body saying what and why, then the trailers `Spec: NNNN task N` (or `Spec: none (small change)`), `Covers: AC-n, ...` and `Verified: <command> PASSED|FAILED; ...`. Add `Not-run:` and `Deviations:` lines when they apply. Never write PASSED for a command you did not run.
+- Message: `<type>(<scope>): <summary>` in at most 72 characters (types: feat, fix, refactor, perf, test, docs, build, ci, chore), a body saying what and why, then the trailers `Spec: NNNN task N`, `Covers: AC-n, ...` and `Verified: <command> PASSED|FAILED; ...`. A small change writes `Spec: none (small change)` and a planner's spec or design proposal commit writes `Spec: NNNN (<what>)`; both omit `Covers:` except a design proposal that maps criteria to screens (../Shipwise/docs/workflow.md). Add `Not-run:` and `Deviations:` lines when they apply. Never write PASSED for a command you did not run.
 - Never amend, rebase or force-push pushed commits, and never use --no-verify; fix forward with a new commit.
 - Do not push. Report the commit hashes, the results and, for UI changes, where the screenshots are; the human pushes after the review has no open blocker.
 
