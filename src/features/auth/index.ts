@@ -35,3 +35,4 @@ export {
   signInSchema,
 } from '@/features/auth/schemas/session'
 export type { Account, SignInInput } from '@/features/auth/schemas/session'
+export { UserMenu } from '@/features/auth/components/user-menu'
