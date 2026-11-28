@@ -12,7 +12,7 @@ Two agents (ADR 0007 in ../Shipwise/docs/adr):
 
 - Claude Code (planner, BA, solution architect, decision support for the owner): writes specs, including the screens in their "UI and states" section, ADRs, task tables and decision requests, and does the conformance review of every change before it is pushed. Does not write product code.
 - Codex (fullstack developer): implements every task, in the backend and here: the data layer (src/lib/api/\*\*, src/features/\*/api, feature schemas and query/mutation hooks, route registration in src/app/router) and presentation (src/features/\*/components and pages, src/components/\*\*, layouts, end-to-end tests). Proposes DESIGN.md and src/styles/globals.css token changes as a decision request; a human approves them before they are committed.
-- Order within a feature: challenge brief and draft spec, then the approved spec, then Codex's backend + contract + data-layer task, then Codex's UI task built on the pushed hooks, each checked by Claude with the review-change skill before it is pushed. Work only on the paths your task owns; ask the planner to reassign instead.
+- Order within a feature (ADR 0008 in ../Shipwise/docs/adr): the challenge brief, which the owner approves; the spec, which the planner writes and marks approved; the migration if any and the contract skeleton in the backend; then this repository's frontend task in parallel with the backend implementation, generating types from the local ../Shipwise/contracts/openapi document; then the integration test; then one final conformance review by Claude with the review-change skill before anything is pushed. Work only on the paths your task owns; ask the planner to reassign instead.
 
 ## Commit rule
 
