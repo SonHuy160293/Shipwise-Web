@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { signedIn } from './session-fixtures'
+
+test.beforeEach(async ({ page }) => signedIn(page))
 test('routes, sidebar and account menu', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -30,9 +33,7 @@ test('routes, sidebar and account menu', async ({ page }) => {
     .click()
   await expect(page).toHaveURL(/projects$/)
   await page.getByRole('button', { name: 'Open user menu' }).click()
-  await expect(
-    page.getByRole('menuitem', { name: 'Logout (not connected)' }),
-  ).toBeDisabled()
+  await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeEnabled()
   await page.keyboard.press('Escape')
   await page.goto('/missing')
   await expect(

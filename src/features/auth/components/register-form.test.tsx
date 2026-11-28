@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RegisterForm } from './register-form'
 
@@ -14,7 +15,9 @@ function renderForm() {
   })
   return render(
     <QueryClientProvider client={client}>
-      <RegisterForm />
+      <MemoryRouter>
+        <RegisterForm />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -270,6 +273,9 @@ describe('RegisterForm', () => {
       'Your account for ana@example.com is ready. You have not been signed in.',
     )
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    await user.tab()
+    const signIn = screen.getByRole('link', { name: 'Sign in' })
+    expect(signIn).toHaveFocus()
+    expect(signIn).toHaveAttribute('href', '/sign-in')
   })
 })

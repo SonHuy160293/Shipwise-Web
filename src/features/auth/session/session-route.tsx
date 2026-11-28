@@ -13,8 +13,7 @@ export function SessionRoute({
 }) {
   const session = useAccountQuery()
   const location = useLocation()
-  if (!session.data || session.isFetching)
-    return <SessionCheckState state="checking" />
+  if (!session.data) return <SessionCheckState state="checking" />
   if (session.data.status === 'check-failed')
     return (
       <SessionCheckState

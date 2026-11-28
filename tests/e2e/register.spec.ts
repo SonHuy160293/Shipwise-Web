@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { signedOut } from './session-fixtures'
 
 const registerEndpoint = '**/api/v1/auth/register'
+
+test.beforeEach(async ({ page }) => signedOut(page))
 
 test('registration page renders outside AppLayout and validates client input', async ({
   page,
@@ -8,6 +11,11 @@ test('registration page renders outside AppLayout and validates client input', a
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
+    if (
+      message.text().includes('401') &&
+      /\/api\/v1\/(account|auth\/refresh)$/.test(message.location().url)
+    )
+      return
     if (message.type() === 'error') errors.push(message.text())
   })
 
@@ -137,6 +145,11 @@ test('keyboard-only registration succeeds and focuses confirmation heading', asy
     path: 'test-results/register-success-1440.png',
     fullPage: true,
   })
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL('/sign-in')
+  await expect(page.getByLabel('Email')).toHaveValue('')
 })
 
 for (const width of [375, 768, 1440]) {

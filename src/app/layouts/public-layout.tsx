@@ -1,7 +1,6 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Link, Outlet } from 'react-router'
 
-// Task 3 owns the finished public shell; this stub establishes its landmarks.
 export function PublicLayout() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -13,7 +12,7 @@ export function PublicLayout() {
       </a>
       <header className="flex h-18 items-center border-b px-5 md:px-10">
         <Link
-          to="/register"
+          to="/sign-in"
           aria-label="Shipwise home"
           className="flex min-h-11 items-center gap-2.5"
         >

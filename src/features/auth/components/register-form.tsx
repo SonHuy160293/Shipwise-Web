@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, EyeOff } from 'lucide-react'
+// eslint-disable-next-line no-restricted-imports -- Same-feature import.
+import { PasswordControl } from '@/features/auth/components/password-control'
+import { Link } from 'react-router'
 import { useRegisterMutation } from '../api/register'
 import { RegistrationError } from '../api/registration-error'
 import {
@@ -29,7 +31,6 @@ const FIELD_ORDER: readonly RegistrationField[] = [
 ]
 
 export function RegisterForm() {
-  const [showPassword, setShowPassword] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
   const confirmationHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -59,7 +60,6 @@ export function RegisterForm() {
     try {
       await mutation.mutateAsync(values)
       form.reset({ email: '', displayName: '', password: '' })
-      setShowPassword(false)
       setRegisteredEmail(values.email)
     } catch (error) {
       if (!(error instanceof RegistrationError)) {
@@ -113,6 +113,9 @@ export function RegisterForm() {
           <span className="font-medium text-foreground">{registeredEmail}</span>{' '}
           is ready. You have not been signed in.
         </p>
+        <Button asChild className="mt-6">
+          <Link to="/sign-in">Sign in</Link>
+        </Button>
       </section>
     )
   }
@@ -188,34 +191,11 @@ export function RegisterForm() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Password</FormLabel>
-                <div className="relative">
-                  <FormControl>
-                    <Input
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      readOnly={isSubmitting}
-                      className="h-11 pr-12"
-                      {...field}
-                    />
-                  </FormControl>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={
-                      showPassword ? 'Hide password' : 'Show password'
-                    }
-                    aria-pressed={showPassword}
-                    onClick={() => setShowPassword((current) => !current)}
-                    className="absolute top-0 right-0 text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? (
-                      <EyeOff aria-hidden="true" />
-                    ) : (
-                      <Eye aria-hidden="true" />
-                    )}
-                  </Button>
-                </div>
+                <PasswordControl
+                  autoComplete="new-password"
+                  readOnly={isSubmitting}
+                  {...field}
+                />
                 <FormDescription>12–128 characters</FormDescription>
                 <FormMessage />
               </FormItem>
